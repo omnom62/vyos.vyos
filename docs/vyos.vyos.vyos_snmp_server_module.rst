@@ -954,6 +954,7 @@ Parameters
                 </td>
                 <td>
                         <div>Exclude is optional argument.</div>
+                        <div>Requires <em>oid</em>.</div>
                 </td>
             </tr>
             <tr>
@@ -972,6 +973,7 @@ Parameters
                 </td>
                 <td>
                         <div>Defines a bit-mask that is indicating which subidentifiers of the associated subtree OID should be regarded as significant.</div>
+                        <div>Requires <em>oid</em>.</div>
                 </td>
             </tr>
             <tr>
@@ -1041,7 +1043,7 @@ Parameters
                 <td>
                 </td>
                 <td>
-                        <div>One SNMPv2c trap target.</div>
+                        <div>Configures one SNMPv2c trap target.</div>
                         <div>Deprecated since 7.0.0, use <em>trap_targets</em>, which allows more than one trap target. This option will be removed in version 8.0.0. Mutually exclusive with <em>trap_targets</em>.</div>
                 </td>
             </tr>
@@ -1059,7 +1061,7 @@ Parameters
                 <td>
                 </td>
                 <td>
-                        <div>Address of trap target</div>
+                        <div>Specifies the address of the trap target.</div>
                 </td>
             </tr>
             <tr>
@@ -1076,7 +1078,7 @@ Parameters
                 <td>
                 </td>
                 <td>
-                        <div>Community used when sending trap information</div>
+                        <div>Specifies the community used when sending trap information.</div>
                 </td>
             </tr>
             <tr>
@@ -1093,7 +1095,7 @@ Parameters
                 <td>
                 </td>
                 <td>
-                        <div>Destination port used for trap notification</div>
+                        <div>Specifies the destination port used for trap notification.</div>
                 </td>
             </tr>
 
@@ -1111,7 +1113,7 @@ Parameters
                 <td>
                 </td>
                 <td>
-                        <div>SNMPv2c trap targets.</div>
+                        <div>Configures the SNMPv2c trap targets.</div>
                         <div>Mutually exclusive with <em>trap_target</em>.</div>
                 </td>
             </tr>
@@ -1130,7 +1132,7 @@ Parameters
                 <td>
                 </td>
                 <td>
-                        <div>Address of trap target</div>
+                        <div>Specifies the address of the trap target.</div>
                 </td>
             </tr>
             <tr>
@@ -1147,7 +1149,7 @@ Parameters
                 <td>
                 </td>
                 <td>
-                        <div>Community used when sending trap information</div>
+                        <div>Specifies the community used when sending trap information.</div>
                 </td>
             </tr>
             <tr>
@@ -1164,7 +1166,7 @@ Parameters
                 <td>
                 </td>
                 <td>
-                        <div>Destination port used for trap notification</div>
+                        <div>Specifies the destination port used for trap notification.</div>
                 </td>
             </tr>
 

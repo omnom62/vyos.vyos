@@ -217,8 +217,8 @@ class TestVyosSnmpServerModule(TestVyosModule):
             "set service snmp v3 group default seclevel priv",
             "set service snmp v3 group default view view1",
             "set service snmp v3 engineid 34",
-            "set service snmp contact 'admin@example.com'",
-            "set service snmp description 'snmp_config'",
+            "set service snmp contact admin@example.com",
+            "set service snmp description snmp_config",
             "set service snmp smux-peer peer1",
             "set service snmp trap-source 1.1.1.1",
             "set service snmp trap-target 10.10.1.1 community switches",
@@ -289,8 +289,8 @@ class TestVyosSnmpServerModule(TestVyosModule):
             "delete service snmp v3 user guest_user privacy type aes",
             "delete service snmp v3 user guest_user privacy plaintext-password opq1234567",
             "set service snmp v3 engineid 34",
-            "set service snmp contact 'admin@example.com'",
-            "set service snmp description 'snmp_config'",
+            "set service snmp contact admin@example.com",
+            "set service snmp description snmp_config",
             "set service snmp smux-peer peer1",
             "set service snmp trap-source 1.1.1.1",
             "set service snmp trap-target 10.10.1.1 community switches",
@@ -363,8 +363,8 @@ class TestVyosSnmpServerModule(TestVyosModule):
             "delete service snmp v3 user guest_user privacy type aes",
             "delete service snmp v3 user guest_user privacy plaintext-password opq1234567",
             "set service snmp v3 engineid 34",
-            "set service snmp contact 'admin@example.com'",
-            "set service snmp description 'snmp_config'",
+            "set service snmp contact admin@example.com",
+            "set service snmp description snmp_config",
             "set service snmp smux-peer peer1",
             "set service snmp trap-source 1.1.1.1",
             "set service snmp trap-target 10.10.1.1 community switches",
@@ -435,8 +435,8 @@ class TestVyosSnmpServerModule(TestVyosModule):
             "set service snmp v3 group default seclevel priv",
             "set service snmp v3 group default view view1",
             "set service snmp v3 engineid 34",
-            "set service snmp contact 'admin@example.com'",
-            "set service snmp description 'snmp_config'",
+            "set service snmp contact admin@example.com",
+            "set service snmp description snmp_config",
             "set service snmp smux-peer peer1",
             "set service snmp trap-source 1.1.1.1",
             "set service snmp trap-target 10.10.1.1 community switches",
@@ -463,8 +463,8 @@ class TestVyosSnmpServerModule(TestVyosModule):
             "set service snmp v3 group default seclevel priv",
             "set service snmp v3 group default view view1",
             "set service snmp v3 engineid 34",
-            "set service snmp contact 'admin@example.com'",
-            "set service snmp description 'snmp_config'",
+            "set service snmp contact admin@example.com",
+            "set service snmp description snmp_config",
             "set service snmp smux-peer peer1",
             "set service snmp trap-source 1.1.1.1",
             "set service snmp trap-target 10.10.1.1",
@@ -570,10 +570,7 @@ class TestVyosSnmpServerModule(TestVyosModule):
     def test_snmp_server_v3_trap_target_options_parsed(self):
         set_module_args(
             dict(
-                running_config="set service snmp v3 trap-target 192.0.2.20 port '1162'\n"
-                "set service snmp v3 trap-target 192.0.2.20 protocol 'udp'\n"
-                "set service snmp v3 trap-target 192.0.2.20 type 'inform'\n"
-                "set service snmp v3 trap-target 192.0.2.20 user 'trapuser'",
+                running_config=load_fixture("vyos_snmp_server_v3_trap_target_options_config.cfg"),
                 state="parsed",
             ),
         )
@@ -633,7 +630,10 @@ class TestVyosSnmpServerModule(TestVyosModule):
 
     def test_snmp_server_v3_user_mode_parsed(self):
         set_module_args(
-            dict(running_config="set service snmp v3 user u1 mode 'ro'", state="parsed"),
+            dict(
+                running_config=load_fixture("vyos_snmp_server_v3_user_mode_config.cfg"),
+                state="parsed",
+            ),
         )
         self.assertEqual(
             self.execute_module(changed=False)["parsed"],
@@ -664,8 +664,7 @@ class TestVyosSnmpServerModule(TestVyosModule):
         # multi-word contact and description used to be dropped from the facts
         set_module_args(
             dict(
-                running_config="set service snmp contact 'NOC team, +420 123'\n"
-                "set service snmp description 'Edge router 1'",
+                running_config=load_fixture("vyos_snmp_server_contact_description_config.cfg"),
                 state="parsed",
             ),
         )
@@ -683,3 +682,96 @@ class TestVyosSnmpServerModule(TestVyosModule):
         rendered = self.execute_module(changed=False)["rendered"]
         self.assertIn("set service snmp contact 'NOC team'", rendered)
         self.assertIn("set service snmp description 'Edge router 1'", rendered)
+
+    def test_snmp_server_v3_view_without_oid_fails(self):
+        set_module_args(
+            dict(config=dict(snmp_v3=dict(views=[dict(view="v1", mask="ff")])), state="rendered"),
+        )
+        result = self.execute_module(failed=True)
+        self.assertIn("snmp_v3 view v1: exclude and mask require an oid", result["msg"])
+
+    def test_snmp_server_v3_views_merged_idempotent(self):
+        set_module_args(
+            dict(
+                config=dict(
+                    snmp_v3=dict(
+                        views=[
+                            dict(view="v1", oid="1.3.6", exclude="1.3.6.1", mask="ff"),
+                            dict(view="v2", oid="1.2"),
+                        ],
+                    ),
+                ),
+                state="merged",
+            ),
+        )
+        self.execute_module(changed=False, filename="vyos_snmp_server_views_config.cfg")
+
+    def test_snmp_server_v3_views_replaced_option_removed(self):
+        set_module_args(
+            dict(
+                config=dict(
+                    snmp_v3=dict(
+                        views=[
+                            dict(view="v1", oid="1.3.6", exclude="1.3.6.1"),
+                            dict(view="v2", oid="1.2"),
+                        ],
+                    ),
+                ),
+                state="replaced",
+            ),
+        )
+        self.execute_module(
+            changed=True,
+            commands=["delete service snmp v3 view v1 oid 1.3.6 mask ff"],
+            filename="vyos_snmp_server_views_config.cfg",
+        )
+
+    def test_snmp_server_v3_views_overridden_view_removed(self):
+        set_module_args(
+            dict(config=dict(snmp_v3=dict(views=[dict(view="v2", oid="1.2")])), state="overridden"),
+        )
+        self.execute_module(
+            changed=True,
+            commands=["delete service snmp v3 view v1"],
+            filename="vyos_snmp_server_views_config.cfg",
+        )
+
+    def _values_config(self):
+        return dict(
+            contact="NOC team ",
+            description="None",
+            trap_targets=[
+                dict(address="192.0.2.10", community="ops team"),
+                dict(address="192.0.2.11", community="1e3"),
+            ],
+        )
+
+    def test_snmp_server_values_parsed_as_written(self):
+        set_module_args(
+            dict(running_config=load_fixture("vyos_snmp_server_values_config.cfg"), state="parsed"),
+        )
+        self.assertEqual(self.execute_module(changed=False)["parsed"], self._values_config())
+
+    def test_snmp_server_values_merged_idempotent(self):
+        set_module_args(dict(config=self._values_config(), state="merged"))
+        self.execute_module(changed=False, filename="vyos_snmp_server_values_config.cfg")
+
+    def test_snmp_server_values_rendered_shell_quoted(self):
+        set_module_args(
+            dict(
+                config=dict(
+                    contact="NOC's team",
+                    description="edge1",
+                    trap_targets=[dict(address="192.0.2.10", community="ops team")],
+                ),
+                state="rendered",
+            ),
+        )
+        self.assertEqual(
+            sorted(self.execute_module(changed=False)["rendered"]),
+            [
+                "set service snmp contact 'NOC'\"'\"'s team'",
+                "set service snmp description edge1",
+                "set service snmp trap-target 192.0.2.10 community 'ops team'",
+            ],
+        )

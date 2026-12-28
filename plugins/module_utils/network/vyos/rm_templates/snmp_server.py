@@ -16,6 +16,7 @@ the given network resource.
 """
 
 import re
+import shlex
 
 from ansible_collections.ansible.netcommon.plugins.module_utils.network.common.rm_base.network_template import (
     NetworkTemplate,
@@ -47,7 +48,7 @@ def _tmplt_snmp_server_trap_target(config_data):
     command = "service snmp trap-target {address}".format(**config_data)
     commands = []
     if config_data.get("community"):
-        commands.append(command + " community {community}".format(**config_data))
+        commands.append(command + " community {0}".format(shlex.quote(config_data["community"])))
     if config_data.get("port"):
         commands.append(command + " port {port}".format(**config_data))
     return commands or command
@@ -108,6 +109,14 @@ def _tmplt_snmp_server_v3_user(config_data):
     return command
 
 
+def _tmplt_snmp_server_contact(config_data):
+    return "service snmp contact {0}".format(shlex.quote(config_data["contact"]))
+
+
+def _tmplt_snmp_server_description(config_data):
+    return "service snmp description {0}".format(shlex.quote(config_data["description"]))
+
+
 def _tmplt_snmp_server_v3_views(config_data):
     config_data = config_data["snmp_v3"]["views"]
     command = "service snmp v3 view {view} oid {oid}".format(**config_data)
@@ -162,12 +171,12 @@ class Snmp_serverTemplate(NetworkTemplate):
             "getval": re.compile(
                 r"""
                 ^set\sservice\ssnmp\scontact
-                \s+(?P<name>.+?)\s*$""",
+                \s(?P<name>.+)$""",
                 re.VERBOSE,
             ),
-            "setval": "service snmp contact {{ '\\'' + contact + '\\'' }}",
+            "setval": _tmplt_snmp_server_contact,
             "result": {
-                "contact": "{{ name }}",
+                "contact": "{{ name | tojson }}",
             },
         },
         # service snmp description <>
@@ -176,12 +185,12 @@ class Snmp_serverTemplate(NetworkTemplate):
             "getval": re.compile(
                 r"""
                 ^set\sservice\ssnmp\sdescription
-                \s+(?P<name>.+?)\s*$""",
+                \s(?P<name>.+)$""",
                 re.VERBOSE,
             ),
-            "setval": "service snmp description {{ '\\'' + description + '\\'' }}",
+            "setval": _tmplt_snmp_server_description,
             "result": {
-                "description": "{{ name }}",
+                "description": "{{ name | tojson }}",
             },
         },
         # service snmp listen-address <> port <>
@@ -256,9 +265,8 @@ class Snmp_serverTemplate(NetworkTemplate):
             "getval": re.compile(
                 r"""
                 ^set\sservice\ssnmp\strap-target
-                \s+(?P<name>\S+)
-                \s*(?P<comm>community\s\S+)?
-                \s*(?P<port>port\s\d+)?
+                \s(?P<name>\S+)
+                (?:\scommunity\s(?P<comm>.+)|\sport\s(?P<port>\d+))?
                 $""",
                 re.VERBOSE,
             ),
@@ -267,8 +275,8 @@ class Snmp_serverTemplate(NetworkTemplate):
                 "trap_targets": {
                     "{{ name }}": {
                         "address": "{{ name }}",
-                        "community": "{{ comm.split(" ")[1] if comm is defined else None }}",
-                        "port": "{{ port.split(" ")[1] if port is defined else None }}",
+                        "community": "{{ comm | tojson if comm is defined else None }}",
+                        "port": "{{ port if port is defined else None }}",
                     },
                 },
             },

@@ -77,36 +77,36 @@ options:
         type: str
       trap_target:
         description:
-          - One SNMPv2c trap target.
+          - Configures one SNMPv2c trap target.
           - Deprecated since 7.0.0, use I(trap_targets), which allows more than one trap target.
             This option will be removed in version 8.0.0. Mutually exclusive with I(trap_targets).
         type: dict
         suboptions:
           address:
-            description: Address of trap target
+            description: Specifies the address of the trap target.
             type: str
           community:
-            description: Community used when sending trap information
+            description: Specifies the community used when sending trap information.
             type: str
           port:
-            description: Destination port used for trap notification
+            description: Specifies the destination port used for trap notification.
             type: int
       trap_targets:
         description:
-          - SNMPv2c trap targets.
+          - Configures the SNMPv2c trap targets.
           - Mutually exclusive with I(trap_target).
         type: list
         elements: dict
         suboptions:
           address:
-            description: Address of trap target
+            description: Specifies the address of the trap target.
             type: str
             required: true
           community:
-            description: Community used when sending trap information
+            description: Specifies the community used when sending trap information.
             type: str
           port:
-            description: Destination port used for trap notification
+            description: Specifies the destination port used for trap notification.
             type: int
       snmp_v3:
         description: Simple Network Management Protocol (SNMP) v3
@@ -242,10 +242,14 @@ options:
                 description: Specify oid
                 type: str
               exclude:
-                description: Exclude is optional argument.
+                description:
+                  - Exclude is optional argument.
+                  - Requires I(oid).
                 type: str
               mask:
-                description: Defines a bit-mask that is indicating which subidentifiers of the associated subtree OID should be regarded as significant.
+                description:
+                  - Defines a bit-mask that is indicating which subidentifiers of the associated subtree OID should be regarded as significant.
+                  - Requires I(oid).
                 type: str
   running_config:
     description:

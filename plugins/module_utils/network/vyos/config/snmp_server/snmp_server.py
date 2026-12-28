@@ -80,6 +80,9 @@ class Snmp_server(ResourceModule):
         if self.state == "merged":
             wantd = dict_merge(haved, wantd)
 
+        if self.state != "deleted":
+            self._validate_views(wantd)
+
         # if state is deleted, empty out wantd and set haved to wantd
         if self.state == "deleted":
             if haved:
@@ -90,6 +93,15 @@ class Snmp_server(ResourceModule):
 
         if self.state not in ["merged", "deleted"]:
             self._move_negate_commands()
+
+    def _validate_views(self, want):
+        """VyOS has exclude and mask only under a view's oid."""
+        views = (want.get("snmp_v3") or {}).get("views") or {}
+        for name, view in views.items():
+            if not view.get("oid") and (view.get("exclude") or view.get("mask")):
+                self._module.fail_json(
+                    msg="snmp_v3 view {0}: exclude and mask require an oid".format(name),
+                )
 
     def _move_negate_commands(self):
         command_set = []
@@ -249,6 +261,10 @@ class Snmp_server(ResourceModule):
                     hattrib[key]["oid"] = have_oid
             # remove remaining items in have for replaced
             for key, entry in hattrib.items():
+                # a view that want no longer lists is deleted as a whole, oid included
+                if attrib == "views" and key not in wattrib:
+                    self.commands.append("delete service snmp v3 view {0}".format(key))
+                    continue
                 self._compare_snmp_v3_auth_privacy({}, entry, attrib)
                 self.compare(parsers=parsers, want={}, have={"snmp_v3": {attrib: entry}})
             hdict.pop(attrib, {})
